@@ -151,7 +151,7 @@ class Canvas:
                 for xx in range(int(nodes[i]), int(nodes[i + 1]) + 1):
                     self.set(xx, yy, color)
 
-    def text(self, x, y, s, scale=1, color=INK, bold=False):
+    def text(self, x, y, s, scale=1, color=INK, bold=False, tracking=0):
         cx = x
         for ch in s.upper():
             glyph = FONT.get(ch, FONT["?"])
@@ -163,14 +163,14 @@ class Canvas:
                                 self.set(cx + gx * scale + ox, y + gy * scale + oy, color)
                                 if bold:
                                     self.set(cx + gx * scale + ox + 1, y + gy * scale + oy, color)
-            cx += 6 * scale
+            cx += 6 * scale + tracking
         return cx
 
-    def text_w(self, s, scale=1):
-        return len(s) * 6 * scale
+    def text_w(self, s, scale=1, tracking=0):
+        return len(s) * (6 * scale + tracking)
 
-    def text_c(self, cx, y, s, scale=1, color=INK, bold=False):
-        self.text(cx - self.text_w(s, scale) // 2, y, s, scale, color, bold)
+    def text_c(self, cx, y, s, scale=1, color=INK, bold=False, tracking=0):
+        self.text(cx - self.text_w(s, scale, tracking) // 2, y, s, scale, color, bold, tracking)
 
 
 def wrap(s, n):
@@ -461,11 +461,11 @@ DATE_CHECK = [
 ]
 
 PINS = [
-    (1, 0.66, 0.29, "KUNAR"), (2, 0.73, 0.40, "MYANMAR"), (3, 0.58, 0.20, "UKRAINE"),
-    (4, 0.78, 0.34, "TAIWAN"), (5, 0.85, 0.72, "VICTORIA"), (6, 0.59, 0.31, "GAZA"),
-    (7, 0.62, 0.37, "RIYADH"), (8, 0.31, 0.82, "FALKLANDS"), (9, 0.56, 0.34, "CRETE"),
-    (10, 0.25, 0.30, "NEW YORK"), (11, 0.20, 0.34, "USA"), (12, 0.50, 0.21, "EU"),
-    (13, 0.535, 0.28, "TIRANA"),
+    (1, 0.655, 0.30, "KUNAR"), (2, 0.725, 0.42, "MYANMAR"), (3, 0.585, 0.18, "UKRAINE"),
+    (4, 0.795, 0.36, "TAIWAN"), (5, 0.885, 0.72, "VICTORIA"), (6, 0.595, 0.325, "GAZA"),
+    (7, 0.625, 0.41, "RIYADH"), (8, 0.325, 0.86, "FALKLANDS"), (9, 0.56, 0.35, "CRETE"),
+    (10, 0.265, 0.30, "NEW YORK"), (11, 0.20, 0.34, "USA"), (12, 0.485, 0.22, "EU"),
+    (13, 0.525, 0.30, "TIRANA"),
 ]
 
 
@@ -491,9 +491,9 @@ def draw_lead(c, story, num, x, y, w, h):
     c.frame(x, y, w, h, INK, 2)
     panel_head(c, x + 6, y + 5, w - 12, num, place, field, cert)
     scene(c, kind, x + 6, y + 24, w - 12, 86, num)
-    yy = draw_wrap(c, x + 8, y + 116, head, 25, 2, INK, True, 16, 2)
-    yy = draw_wrap(c, x + 8, yy + 2, sub, 50, 1, DARK, False, 9, 3)
-    yy = draw_wrap(c, x + 8, yy + 2, why, 50, 1, TEAL, True, 9, 2)
+    yy = draw_wrap(c, x + 8, y + 116, head, 25, 2, INK, True, 17, 2)
+    yy = draw_wrap(c, x + 8, yy + 3, sub, 50, 1, DARK, False, 9, 3)
+    yy = draw_wrap(c, x + 8, yy + 3, why, 50, 1, TEAL, True, 9, 2)
     c.text(x + 8, y + h - 12, "SOURCE " + source, 1, GREY, True)
 
 
@@ -502,38 +502,62 @@ def draw_medium(c, story, num, x, y, w, h):
     c.rect(x, y, w, h, WHITE)
     c.frame(x, y, w, h, INK, 2)
     panel_head(c, x + 5, y + 4, w - 10, num, place, field, cert)
-    scene(c, kind, x + 5, y + 22, w - 10, 52, num)
-    yy = draw_wrap(c, x + 7, y + 76, head, 15, 2, INK, True, 14, 2)
-    draw_wrap(c, x + 7, yy + 2, sub, 30, 1, DARK, False, 8, 2)
-    c.text(x + 7, y + h - 10, source, 1, GREY, True)
+    scene(c, kind, x + 5, y + 21, w - 10, 50, num)
+    draw_wrap(c, x + 7, y + 74, head, 15, 2, INK, True, 16, 2)
+    draw_wrap(c, x + 7, y + 109, sub, 30, 1, DARK, False, 9, 2)
+    c.text(x + 7, y + h - 11, source, 1, GREY, True)
 
 
 def draw_map(c, x, y, w, h):
     c.rect(x, y, w, h, WHITE)
     c.frame(x, y, w, h, INK, 2)
     c.text(x + 8, y + 6, "WHERE THE DRAWN STORIES HAPPENED", 1, INK, True)
-    mx, my, mw, mh = x + 8, y + 22, w - 16, h - 66
+    mx, my, mw, mh = x + 8, y + 22, w - 16, h - 58
     c.rect(mx, my, mw, mh, (219, 234, 254))
     lands = [
-        [(0.05, 0.25), (0.18, 0.12), (0.30, 0.16), (0.34, 0.28), (0.28, 0.42), (0.20, 0.45), (0.12, 0.38)],
-        [(0.24, 0.52), (0.32, 0.50), (0.36, 0.62), (0.31, 0.80), (0.26, 0.88), (0.22, 0.66)],
-        [(0.46, 0.22), (0.56, 0.16), (0.60, 0.26), (0.54, 0.34), (0.47, 0.32)],
-        [(0.48, 0.40), (0.58, 0.38), (0.62, 0.52), (0.56, 0.72), (0.50, 0.66), (0.46, 0.50)],
-        [(0.58, 0.16), (0.78, 0.12), (0.88, 0.24), (0.82, 0.40), (0.70, 0.44), (0.62, 0.34), (0.58, 0.26)],
-        [(0.76, 0.62), (0.88, 0.60), (0.90, 0.72), (0.78, 0.74)],
+        # North America
+        [(0.03, 0.30), (0.08, 0.16), (0.16, 0.10), (0.25, 0.12), (0.31, 0.20),
+         (0.30, 0.30), (0.26, 0.36), (0.22, 0.42), (0.18, 0.40), (0.14, 0.44),
+         (0.11, 0.36), (0.06, 0.36)],
+        # South America
+        [(0.20, 0.48), (0.27, 0.46), (0.33, 0.54), (0.34, 0.64), (0.30, 0.78),
+         (0.27, 0.92), (0.24, 0.80), (0.21, 0.62)],
+        # Europe
+        [(0.46, 0.24), (0.50, 0.14), (0.55, 0.12), (0.58, 0.20), (0.56, 0.28),
+         (0.52, 0.32), (0.49, 0.30), (0.47, 0.28)],
+        # Africa
+        [(0.465, 0.40), (0.50, 0.36), (0.55, 0.37), (0.595, 0.43), (0.575, 0.52),
+         (0.555, 0.66), (0.53, 0.76), (0.505, 0.68), (0.48, 0.56), (0.46, 0.48)],
+        # Asia mainland
+        [(0.56, 0.16), (0.66, 0.08), (0.80, 0.10), (0.90, 0.20), (0.86, 0.32),
+         (0.79, 0.34), (0.76, 0.44), (0.72, 0.38), (0.68, 0.46), (0.64, 0.36),
+         (0.60, 0.30), (0.57, 0.24)],
+        # India and Southeast Asia
+        [(0.64, 0.34), (0.69, 0.34), (0.665, 0.50)],
+        [(0.72, 0.38), (0.76, 0.40), (0.74, 0.54), (0.71, 0.48)],
+        # Australia and New Zealand
+        [(0.78, 0.58), (0.86, 0.54), (0.91, 0.62), (0.89, 0.74), (0.81, 0.76),
+         (0.77, 0.68)],
+        [(0.92, 0.78), (0.94, 0.82), (0.92, 0.86)],
     ]
     for land in lands:
-        c.poly([(mx + int(px * mw), my + int(py * mh)) for px, py in land], (134, 239, 172))
+        pts = [(mx + int(px * mw), my + int(py * mh)) for px, py in land]
+        c.poly(pts, (134, 239, 172))
+        for i in range(len(pts)):
+            x0, y0 = pts[i]
+            x1, y1 = pts[(i + 1) % len(pts)]
+            c.line(x0, y0, x1, y1, (22, 101, 52), 1)
     for num, px, py, name in PINS:
         cx = mx + int(px * mw)
         cy = my + int(py * mh)
-        c.circle(cx, cy, 7, RED)
+        c.circle(cx, cy, 7, WHITE)
+        c.circle(cx, cy, 6, RED)
         c.text_c(cx, cy - 3, str(num), 1, WHITE, True)
-    ly = y + h - 38
+    ly = y + h - 32
     for i, (num, px, py, name) in enumerate(PINS):
-        col = i % 4
-        row = i // 4
-        c.text(x + 10 + col * 98, ly + row * 9, str(num) + " " + name, 1, DARK, False)
+        col = i % 5
+        row = i // 5
+        c.text(x + 10 + col * 80, ly + row * 10, str(num) + " " + name, 1, DARK, True)
 
 
 def render():
@@ -565,17 +589,17 @@ def render():
         tx = 128 + i * 118
         c.circle(tx, 136, 5, RED)
         c.text_c(tx, 122, t, 1, INK, True)
-        c.text_c(tx, 146, label, 1, DARK, False)
+        c.text_c(tx, 146, label, 1, DARK, True)
     lead_y = 166
     lead_w = 322
     for i, story in enumerate(LEADS):
         draw_lead(c, story, i + 1, 18 + i * (lead_w + 10), lead_y, lead_w, 210)
-    med_y = 386
+    med_y = 382
     med_w = 194
     for i, story in enumerate(MEDIUM):
         col = i % 5
         row = i // 5
-        draw_medium(c, story, i + 4, 18 + col * (med_w + 5), med_y + row * 140, med_w, 134)
+        draw_medium(c, story, i + 4, 18 + col * (med_w + 5), med_y + row * 145, med_w, 140)
     ny = 674
     c.rect(18, ny, 988, 34, INK)
     c.text(28, ny + 5, "DAY IN NUMBERS", 1, SAND, True)
@@ -593,19 +617,19 @@ def render():
         col = i // 15
         row = i % 15
         x = 28 + col * 282
-        y = by + 30 + row * 16
+        y = by + 30 + row * 17
         c.text(x, y, str(i + 14), 1, RED, True)
         draw_wrap(c, x + 22, y, item, 42, 1, DARK, False, 8, 2)
-    draw_map(c, 594, by, 412, 150)
-    dy = by + 158
-    c.rect(594, dy, 412, 124, (255, 247, 237))
-    c.frame(594, dy, 412, 124, GOLD, 2)
-    c.text(604, dy + 7, "DATE CHECK: LEFT OUT ON PURPOSE", 1, GOLD, True)
+    draw_map(c, 594, by, 412, 158)
+    dy = by + 166
+    c.rect(594, dy, 412, 116, (255, 247, 237))
+    c.frame(594, dy, 412, 116, GOLD, 2)
+    c.text(604, dy + 7, "DATE CHECK: LEFT OUT ON PURPOSE", 1, INK, True)
     for i, item in enumerate(DATE_CHECK):
         col = i % 2
         row = i // 2
-        c.text(604 + col * 204, dy + 24 + row * 11, item, 1, DARK, False)
-    c.text(24, 1004, "BADGES: CONFIRMED VERIFIED FACT. OFFICIAL OFFICIAL SOURCE. REPORTED NEWS REPORT. CLAIM UNVERIFIED CLAIM. SCENES ARE DRAWN, NOT PHOTOGRAPHS.", 1, GREY, True)
+        c.text(604 + col * 204, dy + 22 + row * 11, item, 1, DARK, False)
+    c.text(24, 1004, "BADGES: CONFIRMED VERIFIED FACT. OFFICIAL OFFICIAL SOURCE. REPORTED NEWS REPORT. CLAIM UNVERIFIED CLAIM. SCENES ARE DRAWN, NOT PHOTOGRAPHS.", 1, INK, True, 1)
     return c
 
 
